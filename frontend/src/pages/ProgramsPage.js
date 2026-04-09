@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getPrograms, createProgram } from '../utils/api';
 import { Button } from '../components/ui/button';
@@ -22,11 +22,7 @@ const ProgramsPage = () => {
     total_cost: ''
   });
 
-  useEffect(() => {
-    fetchPrograms();
-  }, []);
-
-  const fetchPrograms = async () => {
+  const fetchPrograms = useCallback(async () => {
     try {
       const { data } = await getPrograms();
       setPrograms(data);
@@ -35,7 +31,11 @@ const ProgramsPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchPrograms();
+  }, [fetchPrograms]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

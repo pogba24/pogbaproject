@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getModules, getPrograms, createModule } from '../utils/api';
 import { Button } from '../components/ui/button';
@@ -25,21 +25,16 @@ const ModulesPage = () => {
     description: ''
   });
 
-  useEffect(() => {
-    fetchPrograms();
-    fetchModules();
-  }, []);
-
-  const fetchPrograms = async () => {
+  const fetchPrograms = useCallback(async () => {
     try {
       const { data } = await getPrograms();
       setPrograms(data);
     } catch (error) {
       toast.error('Failed to fetch programs');
     }
-  };
+  }, []);
 
-  const fetchModules = async (programId = null) => {
+  const fetchModules = useCallback(async (programId = null) => {
     try {
       const { data } = await getModules(programId);
       setModules(data);
@@ -48,7 +43,12 @@ const ModulesPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchPrograms();
+    fetchModules();
+  }, [fetchPrograms, fetchModules]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

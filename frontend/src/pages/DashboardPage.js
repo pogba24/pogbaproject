@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getDashboardStats } from '../utils/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -9,20 +9,20 @@ const DashboardPage = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const { data } = await getDashboardStats();
       setStats(data);
     } catch (error) {
-      console.error('Error fetching stats:', error);
+      // Error handled silently - could integrate with error tracking service
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
   const statCards = [
     {

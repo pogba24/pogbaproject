@@ -628,48 +628,10 @@ async def download_file(path: str):
     data, content_type = get_object(path)
     return Response(content=data, media_type=record.get("content_type", content_type))
 
-# Transcript generation
-@api_router.get("/transcripts/{learner_id}/generate")
-async def generate_transcript(learner_id: str, session_id: str, user: dict = Depends(get_current_user)):
-    # Fetch learner
-    learner = await db.learners.find_one({"_id": ObjectId(learner_id)})
-    if not learner:
-        raise HTTPException(status_code=404, detail="Learner not found")
-    
-    # Fetch session
-    session = await db.sessions.find_one({"_id": ObjectId(session_id)})
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-    
-    # Fetch program
-    program = await db.programs.find_one({"_id": ObjectId(learner["program_id"])})
-    
-    # Fetch grades
-    cursor = db.grades.find({"learner_id": learner_id, "session_id": session_id})
-    grades = []
-    total_average = 0
-    async for g in cursor:
-        module = await db.modules.find_one({"_id": ObjectId(g["module_id"])})
-        grades.append({
-            "module_name": module["name"] if module else "Unknown",
-            "module_code": module["code"] if module else "N/A",
-            "continuous_assessment": g["continuous_assessment"],
-            "final_exam": g["final_exam"],
-            "average": g["average"],
-            "passed": g["passed"]
-        })
-        total_average += g["average"]
-    
-    overall_gpa = total_average / len(grades) if grades else 0
-    
-    # Generate PDF
-    buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4)
-    story = []
-    styles = getSampleStyleSheet()
-    
-    # Title
-    title_style = ParagraphStyle(
+# PDF Transcript Helper Functions
+def create_title_style(styles):
+    """Create custom title style for transcript"""
+    return ParagraphStyle(
         'CustomTitle',
         parent=styles['Heading1'],
         fontSize=24,
@@ -677,11 +639,9 @@ async def generate_transcript(learner_id: str, session_id: str, user: dict = Dep
         spaceAfter=30,
         alignment=TA_CENTER
     )
-    story.append(Paragraph("JEMIMA Training Center", title_style))
-    story.append(Paragraph("Academic Transcript", styles['Heading2']))
-    story.append(Spacer(1, 0.3*inch))
-    
-    # Student info
+
+def create_student_info_table(learner, program, session):
+    """Create student information table"""
     info_data = [
         ["Student ID:", learner["student_id"]],
         ["Name:", f"{learner['first_name']} {learner['last_name']}"],
@@ -697,10 +657,10 @@ async def generate_transcript(learner_id: str, session_id: str, user: dict = Dep
         ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 12)
     ]))
-    story.append(info_table)
-    story.append(Spacer(1, 0.5*inch))
-    
-    # Grades table
+    return info_table
+
+def create_grades_table(grades):
+    """Create grades table with styling"""
     grades_data = [['Module Code', 'Module Name', 'CA', 'Final', 'Average', 'Status']]
     for g in grades:
         grades_data.append([
@@ -724,16 +684,11 @@ async def generate_transcript(learner_id: str, session_id: str, user: dict = Dep
         ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#E4E4E7')),
         ('FONTSIZE', (0, 1), (-1, -1), 9)
     ]))
-    story.append(grades_table)
-    story.append(Spacer(1, 0.3*inch))
-    
-    # Overall GPA
-    gpa_text = f"<b>Overall GPA: {round(overall_gpa, 2)}/20</b>"
-    story.append(Paragraph(gpa_text, styles['Heading3']))
-    story.append(Spacer(1, 0.3*inch))
-    
-    # QR Code for verification
-    verification_url = f"https://jemima.com/verify/{learner['student_id']}/{session_id}"
+    return grades_table
+
+def generate_qr_code(learner_student_id, session_id):
+    """Generate QR code for transcript verification"""
+    verification_url = f"https://jemima.com/verify/{learner_student_id}/{session_id}"
     qr = qrcode.QRCode(version=1, box_size=10, border=2)
     qr.add_data(verification_url)
     qr.make(fit=True)
@@ -741,10 +696,72 @@ async def generate_transcript(learner_id: str, session_id: str, user: dict = Dep
     qr_buffer = BytesIO()
     qr_img.save(qr_buffer, format='PNG')
     qr_buffer.seek(0)
+    return RLImage(qr_buffer, width=1.5*inch, height=1.5*inch)
+
+async def fetch_transcript_data(learner_id: str, session_id: str):
+    """Fetch all data needed for transcript generation"""
+    learner = await db.learners.find_one({"_id": ObjectId(learner_id)})
+    if not learner:
+        raise HTTPException(status_code=404, detail="Learner not found")
     
-    qr_image = RLImage(qr_buffer, width=1.5*inch, height=1.5*inch)
+    session = await db.sessions.find_one({"_id": ObjectId(session_id)})
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    program = await db.programs.find_one({"_id": ObjectId(learner["program_id"])})
+    
+    cursor = db.grades.find({"learner_id": learner_id, "session_id": session_id})
+    grades = []
+    total_average = 0
+    async for g in cursor:
+        module = await db.modules.find_one({"_id": ObjectId(g["module_id"])})
+        grades.append({
+            "module_name": module["name"] if module else "Unknown",
+            "module_code": module["code"] if module else "N/A",
+            "continuous_assessment": g["continuous_assessment"],
+            "final_exam": g["final_exam"],
+            "average": g["average"],
+            "passed": g["passed"]
+        })
+        total_average += g["average"]
+    
+    overall_gpa = total_average / len(grades) if grades else 0
+    return learner, session, program, grades, overall_gpa
+
+# Transcript generation
+@api_router.get("/transcripts/{learner_id}/generate")
+async def generate_transcript(learner_id: str, session_id: str, user: dict = Depends(get_current_user)):
+    # Fetch all required data
+    learner, session, program, grades, overall_gpa = await fetch_transcript_data(learner_id, session_id)
+    
+    # Generate PDF
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4)
+    story = []
+    styles = getSampleStyleSheet()
+    
+    # Add title
+    title_style = create_title_style(styles)
+    story.append(Paragraph("JEMIMA Training Center", title_style))
+    story.append(Paragraph("Academic Transcript", styles['Heading2']))
+    story.append(Spacer(1, 0.3*inch))
+    
+    # Add student info
+    story.append(create_student_info_table(learner, program, session))
+    story.append(Spacer(1, 0.5*inch))
+    
+    # Add grades table
+    story.append(create_grades_table(grades))
+    story.append(Spacer(1, 0.3*inch))
+    
+    # Add overall GPA
+    gpa_text = f"<b>Overall GPA: {round(overall_gpa, 2)}/20</b>"
+    story.append(Paragraph(gpa_text, styles['Heading3']))
+    story.append(Spacer(1, 0.3*inch))
+    
+    # Add QR code
     story.append(Paragraph("<b>Verification QR Code:</b>", styles['Normal']))
-    story.append(qr_image)
+    story.append(generate_qr_code(learner['student_id'], session_id))
     
     doc.build(story)
     buffer.seek(0)

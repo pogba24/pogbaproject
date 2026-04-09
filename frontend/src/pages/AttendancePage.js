@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getLearners, getModules, getSessions, createAttendance } from '../utils/api';
 import { Button } from '../components/ui/button';
@@ -25,11 +25,7 @@ const AttendancePage = () => {
     justification: ''
   });
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [learnersRes, modulesRes, sessionsRes] = await Promise.all([
         getLearners(),
@@ -42,7 +38,11 @@ const AttendancePage = () => {
     } catch (error) {
       toast.error('Failed to fetch data');
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

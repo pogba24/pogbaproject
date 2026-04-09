@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getLearner, getGrades, getAttendanceStatistics, generateTranscript, getSessions } from '../utils/api';
@@ -19,11 +19,20 @@ const LearnerDetailPage = () => {
   const [selectedSession, setSelectedSession] = useState('');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchData();
+  const fetchGradesAndStats = useCallback(async (sessionId) => {
+    try {
+      const [gradesRes, statsRes] = await Promise.all([
+        getGrades(id, sessionId),
+        getAttendanceStatistics(id, sessionId)
+      ]);
+      setGrades(gradesRes.data);
+      setStats(statsRes.data);
+    } catch (error) {
+      // Error handled silently
+    }
   }, [id]);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [learnerRes, sessionsRes] = await Promise.all([
         getLearner(id),
@@ -40,25 +49,16 @@ const LearnerDetailPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, fetchGradesAndStats]);
 
-  const fetchGradesAndStats = async (sessionId) => {
-    try {
-      const [gradesRes, statsRes] = await Promise.all([
-        getGrades(id, sessionId),
-        getAttendanceStatistics(id, sessionId)
-      ]);
-      setGrades(gradesRes.data);
-      setStats(statsRes.data);
-    } catch (error) {
-      console.error('Error fetching grades/stats:', error);
-    }
-  };
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
-  const handleSessionChange = (sessionId) => {
+  const handleSessionChange = useCallback((sessionId) => {
     setSelectedSession(sessionId);
     fetchGradesAndStats(sessionId);
-  };
+  }, [fetchGradesAndStats]);
 
   const handleGenerateTranscript = async () => {
     if (!selectedSession) {
@@ -80,6 +80,11 @@ const LearnerDetailPage = () => {
     }
   };
 
+  const calculateOverallGPA = useCallback(() => {
+    if (grades.length === 0) return 0;
+    return grades.reduce((sum, g) => sum + g.average, 0) / grades.length;
+  }, [grades]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -92,9 +97,7 @@ const LearnerDetailPage = () => {
     return <div>Learner not found</div>;
   }
 
-  const overallGPA = grades.length > 0
-    ? grades.reduce((sum, g) => sum + g.average, 0) / grades.length
-    : 0;
+  const overallGPA = calculateOverallGPA();
 
   return (
     <div data-testid="learner-detail-page">
@@ -235,14 +238,14 @@ const LearnerDetailPage = () => {
         <CardContent>
           {grades.length > 0 ? (
             <div className="space-y-3">
-              {grades.map((grade, index) => (
+              {grades.map((grade) => (
                 <div
-                  key={index}
+                  key={`${grade.module_id}-${grade.session_id}`}
                   className="flex items-center justify-between p-4 border border-[#E4E4E7] rounded-sm"
-                  data-testid={`grade-item-${index}`}
+                  data-testid={`grade-item-${grade.module_id}`}
                 >
                   <div className="flex-1">
-                    <p className="font-medium text-[#09090B]">Module {index + 1}</p>
+                    <p className="font-medium text-[#09090B]">Module {grade.module_id}</p>
                     <p className="text-sm text-[#71717A]">ID: {grade.module_id}</p>
                   </div>
                   <div className="flex gap-4 text-sm">

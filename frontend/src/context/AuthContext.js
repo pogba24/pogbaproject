@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext(null);
@@ -17,11 +17,7 @@ export const AuthProvider = ({ children }) => {
 
   const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
+  const checkAuth = useCallback(async () => {
     try {
       const { data } = await axios.get(`${API}/auth/me`, {
         withCredentials: true
@@ -32,9 +28,13 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [API]);
 
-  const login = async (email, password) => {
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+
+  const login = useCallback(async (email, password) => {
     try {
       const { data } = await axios.post(
         `${API}/auth/login`,
@@ -49,9 +49,9 @@ export const AuthProvider = ({ children }) => {
         error: error.response?.data?.detail || 'Login failed' 
       };
     }
-  };
+  }, [API]);
 
-  const register = async (email, password, name, role) => {
+  const register = useCallback(async (email, password, name, role) => {
     try {
       const { data } = await axios.post(
         `${API}/auth/register`,
@@ -70,19 +70,28 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, error: errorMsg };
     }
-  };
+  }, [API]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
       setUser(false);
     } catch (error) {
-      console.error('Logout error:', error);
+      // Logout error handled silently
     }
-  };
+  }, [API]);
+
+  const contextValue = useMemo(() => ({
+    user,
+    loading,
+    login,
+    register,
+    logout,
+    checkAuth
+  }), [user, loading, login, register, logout, checkAuth]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, checkAuth }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );
