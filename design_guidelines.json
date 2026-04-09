@@ -1,0 +1,143 @@
+{
+  "theme": "light",
+  "archetype": "Archetype 4: Swiss & High-Contrast",
+  "domain": "Education / Training Center Management Dashboard",
+  "mood": "Authoritative, functional, objective, clear",
+  "typography": {
+    "fonts": {
+      "heading": "Work Sans",
+      "body": "IBM Plex Sans",
+      "mono": "JetBrains Mono"
+    },
+    "scale": {
+      "h1": "text-4xl tracking-tighter sm:text-5xl font-semibold",
+      "h2": "text-2xl tracking-tight sm:text-3xl font-medium",
+      "h3": "text-xl tracking-tight sm:text-2xl font-medium",
+      "h4": "text-lg tracking-tight sm:text-xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm",
+      "overline": "text-xs tracking-[0.2em] uppercase font-semibold"
+    },
+    "rules": [
+      "Headings must use tight letter spacing (tracking-tighter).",
+      "Never center text by default; align left for data and labels.",
+      "Overlines/labels must be uppercase with wide tracking."
+    ]
+  },
+  "colors": {
+    "background": {
+      "default": "#FAFAFA",
+      "surface": "#FFFFFF",
+      "subtle": "#F4F4F5"
+    },
+    "text": {
+      "primary": "#09090B",
+      "secondary": "#71717A",
+      "muted": "#A1A1AA"
+    },
+    "primary": {
+      "DEFAULT": "#002FA7",
+      "hover": "#002480",
+      "active": "#001A5C",
+      "foreground": "#FFFFFF"
+    },
+    "accent": {
+      "warning": "#FFC107",
+      "success": "#2A9D8F",
+      "destructive": "#E63946"
+    },
+    "borders": {
+      "default": "#E4E4E7",
+      "focus": "#002FA7"
+    },
+    "rules": [
+      "Use pure high contrast: Black text on white/light gray.",
+      "Primary CTA gets the strong Klein Blue.",
+      "No full screen gradients; prefer flat solid colors with 1px borders.",
+      "Hover states must be explicitly defined and have sufficient contrast."
+    ]
+  },
+  "spacing_and_layout": {
+    "grid_system": {
+      "mode": "The 'Control Room' Grid",
+      "columns": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4",
+      "gaps": "gap-4 md:gap-6"
+    },
+    "containers": "p-4 md:p-6 lg:p-8",
+    "surface_strategy": "Grid Borders: Expose the skeleton. Data-heavy dashboards should use border-collapse style layouts with 1px borders. Widgets have sharp or slightly rounded corners (max rounded-sm).",
+    "rules": [
+      "Containers with borders must have internal padding (p-6).",
+      "Use h-full on grid children to match neighbor heights.",
+      "Mobile-first responsive (always)."
+    ]
+  },
+  "components": {
+    "strategy": "Shadcn UI",
+    "customizations": [
+      "Cards: Remove heavy drop shadows. Use 1px border-zinc-200 with background white. Add subtle shadow-sm on hover.",
+      "Buttons: rounded-sm or rounded-none for sharp technical feel. High contrast hover states.",
+      "Tables: Compact padding for data density. Striped rows or 1px border separators.",
+      "Inputs: rounded-sm, 1px border. Focus ring must be 2px of Primary Blue.",
+      "Tabs: Clean underline style rather than pill boxes for a more professional dashboard look."
+    ],
+    "forbidden": [
+      "Standard HTML <select> or <input type='date'>. Use Shadcn equivalents.",
+      "Teal or purple gradients.",
+      "Heavy soft UI / Neumorphism everywhere."
+    ]
+  },
+  "motion": {
+    "strategy": "Minimalist",
+    "rules": [
+      "Hover states: Subtle background darkening or border color shift.",
+      "Click states: Slight scale down (scale-95) or opacity shift.",
+      "Page Transitions: Simple crossfade or slight staggered fade-in for list items.",
+      "Respect prefers-reduced-motion."
+    ]
+  },
+  "icons": {
+    "library": "lucide-react",
+    "stroke_width": 1.5,
+    "size": "w-5 h-5",
+    "rules": [
+      "Consistent stroke width.",
+      "Do not mix solid and outline icons.",
+      "Use icons to reinforce data rows, actions, and navigation items."
+    ]
+  },
+  "media": {
+    "image_urls": [
+      {
+        "category": "background",
+        "description": "Clean, structural black and white architectural photography for the login/auth page background.",
+        "url": "https://images.unsplash.com/photo-1679653226697-2b0fbf7c17f7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NjZ8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjB1bml2ZXJzaXR5JTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc3NTcyMzgxOXww&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "category": "logo_placeholder",
+        "description": "Minimalist geometric shapes, perfect for branding material or default avatar in the platform.",
+        "url": "https://images.pexels.com/photos/7307672/pexels-photo-7307672.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+      }
+    ]
+  },
+  "data_testid_guidelines": {
+    "rule": "All interactive and key informational elements MUST include a data-testid attribute.",
+    "convention": "kebab-case, role-based",
+    "examples": [
+      "login-form-submit-button",
+      "learner-registration-submit",
+      "dashboard-total-learners-stat",
+      "sidebar-nav-programs"
+    ]
+  },
+  "instructions_to_main_agent": [
+    "IMPORTANT: The project uses React with pure JS (not TS). Use standard .js and .jsx extensions for all files. Do not configure or use TypeScript.",
+    "Install and configure Work Sans and IBM Plex Sans via Google Fonts or package.",
+    "Initialize Shadcn UI and configure the base theme to match the neutral/blue high-contrast palette.",
+    "Build the dashboard layout with a sticky left sidebar and a top header containing user profile and notifications.",
+    "Ensure all data tables (Learners, Programs, Instructors) use the 'Control Room' grid strategy with compact density.",
+    "Apply data-testid to every button, form input, and key stat card.",
+    "Login page should be a split screen: left side uses the provided background image with an overlay, right side is the high-contrast login form.",
+    "Use Lucide React for all iconography.",
+    "Follow the 'Swiss Brutalist' text hierarchy strictly: tight tracking on headings, sharp clean body text."
+  ]
+}
